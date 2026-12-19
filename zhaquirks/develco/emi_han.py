@@ -2,26 +2,26 @@
 
 from __future__ import annotations
 
-from typing import Any
-
-from zigpy.quirks import CustomCluster
-from zigpy.quirks.v2 import QuirkBuilder
-import zigpy.types as t
 from zigpy.zcl.clusters.smartenergy import Metering
+
+from zhaquirks.builder import QuirkBuilder
+from zhaquirks.clusters import CustomCluster
 
 
 class FrientMetering(CustomCluster, Metering):
-    """Frient EMI Norwegian HAN Metering cluster definition."""
+    """Frient EMI Norwegian HAN Metering cluster definition.
 
-    # fix device issue
+    The device also has a manufacturer-specific "interface mode" attribute with the
+    divisor's ID (0x0302), reported with the manufacturer-specific bit set. Since
+    zigpy 0.91, such reports no longer update the ZCL divisor, so they aren't
+    filtered anymore.
+
+    The divisor is still forced to 1000, the fixed value from the technical manual.
+    Installs from before zigpy 0.91 can have the interface mode value (512) cached as
+    the divisor, and it's unverified what the device answers to a plain divisor read.
+    """
+
     _CONSTANT_ATTRIBUTES = {Metering.AttributeDefs.divisor.id: 1000}
-
-    def _update_attribute(self, attrid: int | t.uint16_t, value: Any) -> None:
-        """Update attribute with value."""
-        # prevent attribute_updated events for divisor
-        if attrid == Metering.AttributeDefs.divisor.id:
-            return
-        super()._update_attribute(attrid, value)
 
 
 (
